@@ -4,6 +4,10 @@ out.dxf
 *.csv
 *.gz
 
+# Example deliverables (keep out of repo; regenerable from a .x3p)
+gewinde_profil_gewinde.dwg
+gewinde_profil_gewinde.dxf
+
 # Python
 __pycache__/
 *.pyc

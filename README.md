@@ -1,0 +1,158 @@
+# x3p-linienprofil-dxf
+
+Convert **x3p line-profile measurements** (ISO 5436-2 / OpenGPS) into
+CAD-ready geometry.
+
+`.x3p` is the standardized exchange format for surface-profile metrology —
+**not** a CAD format. This tool reads **1D line-profile (PRF)** measurement
+data and produces a file you can open in AutoCAD, Inventor, Fusion 360,
+SolidWorks or CATIA.
+
+Typical use cases: thread profiles, ribs, shafts, radii, edges and other
+contact/tactile contour measurements.
+
+Open source, free to use, modify and redistribute (MIT license).
+
+---
+
+## Features
+
+- Reads x3p contour/line profiles (`FeatureType = PRF`)
+- Handles **absolute** (`A`) and **equidistant** (`I`) axes
+- Automatically removes invalid measurement points (contact gaps / NaN)
+- **`--center`**: centers the profile (X from 0, Z about the mean) — prevents an
+  empty/black view in CAD
+- **`--detrend`**: removes the linear slope so a thread/contour appears as a
+  clean sawtooth profile
+- Lossless conversion (all measurement points kept 1:1, 64-bit precision)
+- Outputs: **DXF** (ODA/CAD-verified), CSV, terminal text plot
+
+> **Note:** For **1D line profiles (PRF)** only. 2D areal scans (SUR) and
+> point clouds (PCL) are not supported yet.
+
+---
+
+## Quick start (Windows)
+
+```
+1. Install Python 3 (python.org) — tick "Add Python to PATH" during setup
+2. Put your .x3p file in the same folder as start.bat
+3. Double-click start.bat → creates profil.dxf
+```
+
+The `ezdxf` library is installed automatically on first run
+(internet needed once, then works offline).
+
+## Quick start (manual / Linux)
+
+```bash
+# DXF in sawtooth thread-display mode (default for threads):
+python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center --detrend
+
+# Scale-true contour (without detrend, absolute location):
+python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center
+```
+
+Prerequisite (Debian/Ubuntu): `python3 -m pip install ezdxf`
+
+---
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--dxf out.dxf` | Write output as DXF CAD file |
+| `--zh N` | Scales the Z axis. `--zh 1` = mm scale-true, `--zh 1000` = µm→mm (strongly exaggerated for viewing) |
+| `--center` | Center the profile (X from 0, Z about mean) – avoids empty view |
+| `--detrend` | Remove linear slope – makes threads visible as sawtooth |
+| `--csv out.csv` | Also export raw X,Y,Z data as text |
+| `--xz out.txt` | Two-column X/Z (for MountainsLab / MountainsMap import) |
+| `--x3p out.x3p` | Re-serialize as x3p with equidistant axes (for Gwyddion etc.) |
+| `--plt` | Show profile as a terminal text diagram |
+
+**Default for thread profiles:** `--zh 1 --center --detrend`
+
+---
+
+## Accuracy
+
+The drawing is **as accurate as the measurement** — the conversion is
+lossless and adds nothing:
+
+| Parameter | Value (from measurement file) |
+|---|---|
+| X accuracy | ~ 1 µm (0.001 mm) |
+| Z sampling resolution | 1 nm (0.000001 mm) |
+| Point spacing (step) | 0.5 µm |
+| Reference instrument | Mahr MarSurf CD 140, probe PG A 24-350-25 |
+
+Points are stored as IEEE-754 `double`; all measurement points are kept
+unchanged (no interpolation, no smoothing).
+
+---
+
+## Understanding thread measurements
+
+A tactile scan across a thread yields an absolute Z curve dominated by a
+**strong linear slope** (the probe travels at an angle through the thread
+flanks). The actual thread profile is only a small waviness on top of that
+slope:
+
+- **Without `--detrend`** → looks like "just lines" / a diagonal
+- **With `--detrend`** → the slope is removed and the thread appears as a
+  clean **sawtooth profile** (flank angle, thread depth and pitch stay
+  scale-true)
+
+---
+
+## Opening in CAD
+
+- **Open DXF/DWG directly:** the example `gewinde_profil_gewinde.dwg` opens
+  in Inventor/AutoCAD and shows the thread as a sawtooth.
+- **Autodesk Inventor – import DXF:** do NOT use `File → Open` (that loads it
+  only as a background underlay). Instead: open a part → pick a sketch plane →
+  **Sketch → Insert → ACAD** → units mm, scale 1:1 → OK.
+- **Make a DWG from DXF:** save as `.dwg` in Inventor, or use the free
+  [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter).
+
+---
+
+## Known pitfalls & solutions
+
+| Problem | Solution |
+|---|---|
+| "Python was not found … Microsoft Store" | Windows has no real Python yet; install from python.org and tick **"Add Python to PATH"** |
+| DXF won't open in Inventor | Import via `Sketch → Insert → ACAD`, not `File → Open` |
+| Black/empty view in CAD | Convert with `--center`, or zoom to fit in CAD |
+| Profile looks like "just lines" | Convert with `--detrend` (removes thread slope) |
+| "Error opening the file" | The tool always writes valid DXF via `ezdxf` (R2000, layer `PROFIL`); make sure `ezdxf` is installed |
+
+---
+
+## Files
+
+```
+x3p_convert.py                           the tool (Python, stdlib + ezdxf)
+start.bat                                one-click launcher for Windows
+profil.dxf / out.dxf                     output
+ANLEITUNG.txt                            German end-user quick guide
+gewinde_profil_gewinde.dwg / .dxf       example (real thread measurement)
+```
+
+---
+
+## Related tools
+
+- **Gwyddion** – free software; reads x3p (mainly equidistant axes)
+- **MountainsLab / MountainsMap** (Digital Surf) – industry standard; opens
+  x3p/ASCII
+- **ODA File Converter** – free DXF⇄DWG converter
+
+---
+
+## License
+
+MIT License — free to use, modify and distribute. See `LICENSE`.
+
+`.x3p` is an open ISO standard (ISO 5436-2 / OpenGPS). This tool is not a
+product of any measuring-instrument manufacturer. Provided **without warranty**.

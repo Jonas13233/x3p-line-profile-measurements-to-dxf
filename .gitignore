@@ -1,0 +1,19 @@
+# Output files (reproducible from the .x3p source)
+profil.dxf
+out.dxf
+*.csv
+*.gz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

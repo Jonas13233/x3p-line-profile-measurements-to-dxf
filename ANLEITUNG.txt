@@ -1,0 +1,74 @@
+ANLEITUNG - Mahr-Messung (.x3p) -> CAD-Datei (DXF/DWG)
+========================================================
+
+WOFUER IST DAS?
+----------------
+Dieses Werkzeug liest eine Messdatei (.x3p) einer Mahr-Tastmessmaschine
+(z. B. MarSurf CD 140) und macht daraus eine CAD-Zeichnung des gemessenen
+Profils. So kannst du z. B. ein Gewinde- oder Konturprofil in CAD oeffnen,
+ansehen und bemaßen.
+
+WAS LIEGT IN DIESEM ORDNER?
+----------------------------
+  x3p_convert.py              das Werkzeug (Python-Skript)
+  start.bat                   Ein-Klick-Start unter Windows
+  gewinde_profil_gewinde.dwg  FERTIGES BEISPIEL: dein Gewindeprofil (CAD)
+  gewinde_profil_gewinde.dxf  FERTIGES BEISPIEL: dasselbe als DXF
+  diese Datei                 die Anleitung
+
+SO ÖFFNEST DU DEIN PROFIL (schon fertig):
+  1. Oeffne gewinde_profil_gewinde.dwg direkt in Inventor/AutoCAD
+  2. Fertig - das Gewinde erscheint als Saegzahn-Profil (maßstabsgetreu)
+
+FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
+  Weg A (einfachste):  Lege deine .x3p in diesen Ordner -> Doppelklick
+                        start.bat -> es entsteht profil.dxf
+  Weg B (manuell):      python x3p_convert.py deine.x3p --dxf profil.dxf
+                        --zh 1 --center --detrend
+
+SO MACHST DU DAR AUS EINE .DWG:
+  Oeffne die .dxf in Inventor (Skizze > Einfuegen > ACAD) und speichere
+  als .dwg. Oder wandle sie mit dem kostenlosen ODA File Converter um.
+
+WAS BEDEUTEN DIE OPTIONEN?
+----------------------------
+  --center     Profil zentrieren (X ab 0, Z um die Mitte) - verhindert
+               eine leere/schwarze Ansicht in CAD.
+  --detrend    Die (schraeg messende) lineare Steigung abziehen - macht
+               Gewindegaenge erst als sauberes Saegzahn-Profil sichtbar.
+  --zh 1       maßstabsgetreu in mm (empfohlen mit center+detrend).
+  --csv datei  zusaetzlich Rohdaten als Text ausgeben.
+  --plt        Profil als Textdiagramm im Fenster anzeigen.
+
+  Standard in start.bat ist bereits: --zh 1 --center --detrend
+
+WIE GENAU IST DAS?
+-------------------
+Die Zeichnung ist SO GENAU WIE DIE MESSUNG - die Umwandlung erfolgt
+verlustfrei, es wird nichts geglaettet oder erfunden:
+  - alle Messpunkte werden 1:1 uebernommen (64-bit-Genauigkeit)
+  - Messaufloesung der Maschine laut Messdatei:
+      X-Genauigkeit ~ 1 um (0.001 mm)
+      Abtastaufloesung Z = 1 nm (0.000001 mm)
+      Abstand zwischen Punkten = 0.5 um
+      Messgeraet: Mahr MarSurf CD 140, Taster PG A 24-350-25
+
+HINWEIS ZU DETREND:
+  - Fuer Flankenwinkel, Gewindetiefe, Ganghoehe: --detrend ist korrekt.
+  - Fuer die absolute Lage/Neigung im Raum: OHNE --detrend starten.
+
+VORAUSSETZUNGEN:
+  - Python 3 installiert (python.org; beim Setup "Add Python to PATH" anklicken)
+  - Internet beim ersten Start (Skript installiert dann automatisch die
+    Bibliothek ezdxf; danach laeuft es offline)
+
+FALLS "Python wurde nicht gefunden" KOMMT:
+  Der Microsoft-Store-Platzhalter - dein Windows hat noch kein echtes Python.
+  Loesung: https://www.python.org/downloads/ herunterladen, beim Setup UNBEDINGT
+  "Add Python to PATH" anhakeln, dann Install now. Danach start.bat erneut.
+
+TIPPS:
+  - Oeffnet Inventor die DXF nicht: Skizze > Einfuegen > ACAD nutzen (nicht
+    Datei > Oeffnen).
+  - Schwarze/leere Ansicht: mit --center konvertieren oder in CAD auf das
+    Objekt zoomen.

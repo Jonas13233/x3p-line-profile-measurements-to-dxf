@@ -18,6 +18,8 @@ Was er tut:
 Verwendung:
   python3 x3p_convert.py datei.x3p --csv ausgabe.csv
   python3 x3p_convert.py datei.x3p --x3p fuer_gw.x3p --plt
+  python3 x3p_convert.py datei.x3p --dxf            # -> datei.dxf (gleicher Name wie die x3p)
+  python3 x3p_convert.py datei.x3p --dxf beliebiger.dxf
 
 Nur Python-Standardbibliothek (kein numpy noetig). Fuer CSV/Plot reicht stdlib
 komplett; die Pfad-Logik ist Windows- und Linux-tauglich.
@@ -273,7 +275,7 @@ def write_dxf(pts, out_path, zh=None, center=False):
 
 def main():
     if len(sys.argv) < 2:
-        log("Nutzung: python3 x3p_convert.py datei.x3p [--csv out.csv] [--plt] [--x3p out.x3p] [--xz out.txt]")
+        log("Nutzung: python3 x3p_convert.py datei.x3p [--csv out.csv] [--plt] [--x3p out.x3p] [--xz out.txt] [--dxf [out.dxf]] [--zh Z] [--center] [--detrend]  (--dxf ohne Pfad -> gleicher Name wie die x3p)")
         sys.exit(2)
     path = sys.argv[1]
     args = sys.argv[2:]
@@ -317,7 +319,16 @@ def main():
                 fh.write("%.10g %.10g\n" % (p["x"], p["z"]))
         log("XZ-Datei (Mountains-Profil-Import) geschrieben:", pz)
     # DXF-Export (via ezdxf, valide fuer ODA/Inventor)
-    pdxf = args[args.index("--dxf")+1] if "--dxf" in args else None
+    # --dxf akzeptiert optional einen Pfad; ohne Pfad wird automatisch der
+    # Dateiname der Eingabe-x3p uebernommen (gleicher Basisname, Endung .dxf).
+    pdxf = None
+    dxi = args.index("--dxf") if "--dxf" in args else -1
+    if dxi >= 0:
+        nxt = args[dxi+1] if dxi + 1 < len(args) else None
+        if nxt and not nxt.startswith("--"):
+            pdxf = nxt          # expliziter Pfad gewinnt
+        else:
+            pdxf = os.path.splitext(path)[0] + ".dxf"   # Name == Name der x3p
     pxh  = float(args[args.index("--zh")+1]) if "--zh" in args else None
     pcen = "--center" in args
     pdtr = "--detrend" in args

@@ -69,7 +69,7 @@ if errorlevel 1 (
     exit /b 1
   )
 )
-%PY% x3p_convert.py "%SRC%" --dxf "%~dp0profil.dxf" --zh 1 --center --detrend
+%PY% x3p_convert.py "%SRC%" --dxf --zh 1 --center --detrend
 if errorlevel 1 (
   echo.
   echo Konvertierung fehlgeschlagen - siehe Meldung oben.
@@ -78,7 +78,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo FERTIG! Ergebnis: profil.dxf
+echo FERTIG! Ergebnis: %~nSRC.dxf  ^(gleicher Name wie die x3p-Datei^)
 echo Oeffne die DXF z.B. in AutoCAD/Inventor/Fusion und speichere als .dwg.
 echo.
 pause

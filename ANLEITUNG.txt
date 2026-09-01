@@ -22,9 +22,11 @@ SO ÖFFNEST DU DEIN PROFIL (schon fertig):
 
 FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
   Weg A (einfachste):  Lege deine .x3p in diesen Ordner -> Doppelklick
-                        start.bat -> es entsteht profil.dxf
-  Weg B (manuell):      python x3p_convert.py deine.x3p --dxf profil.dxf
-                        --zh 1 --center --detrend
+                       start.bat -> es entsteht eine DXF mit DEMSELBEN Namen
+                       (deine.x3p -> deine.dxf)
+  Weg B (manuell):      python x3p_convert.py deine.x3p --dxf --zh 1 --center --detrend
+                        (--dxf ohne Pfad = gleicher Name wie die x3p;
+                         --dxf profil.dxf wuerde den Namen profil nutzen)
 
 SO MACHST DU DAR AUS EINE .DWG:
   Oeffne die .dxf in Inventor (Skizze > Einfuegen > ACAD) und speichere

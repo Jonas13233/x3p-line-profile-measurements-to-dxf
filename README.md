@@ -37,7 +37,7 @@ Open source, free to use, modify and redistribute (MIT license).
 ```
 1. Install Python 3 (python.org) — tick "Add Python to PATH" during setup
 2. Put your .x3p file in the same folder as start.bat
-3. Double-click start.bat → creates profil.dxf
+3. Double-click start.bat → creates <same-name>.dxf (e.g. meine.x3p → meine.dxf)
 ```
 
 The `ezdxf` library is installed automatically on first run
@@ -47,9 +47,10 @@ The `ezdxf` library is installed automatically on first run
 
 ```bash
 # DXF in sawtooth thread-display mode (default for threads):
-python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center --detrend
+# --dxf without a path takes the same name as the input .x3p (datei.x3p → datei.dxf)
+python3 x3p_convert.py measurement.x3p --dxf --zh 1 --center --detrend
 
-# Scale-true contour (without detrend, absolute location):
+# With an explicit output path:
 python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center
 ```
 
@@ -61,7 +62,7 @@ Prerequisite (Debian/Ubuntu): `python3 -m pip install ezdxf`
 
 | Option | Meaning |
 |---|---|
-| `--dxf out.dxf` | Write output as DXF CAD file |
+| `--dxf [out.dxf]` | Write output as DXF CAD file. Without a path the name is taken from the input (datei.x3p → datei.dxf); with a path the explicit name wins |
 | `--zh N` | Scales the Z axis. `--zh 1` = mm scale-true, `--zh 1000` = µm→mm (strongly exaggerated for viewing) |
 | `--center` | Center the profile (X from 0, Z about mean) – avoids empty view |
 | `--detrend` | Remove linear slope – makes threads visible as sawtooth |
@@ -134,7 +135,7 @@ slope:
 ```
 x3p_convert.py                           the tool (Python, stdlib + ezdxf)
 start.bat                                one-click launcher for Windows
-profil.dxf / out.dxf                     output
+profil.dxf / out.dxf                     output (default: same name as the input .x3p)
 GUIDE.txt                                English end-user guide
 ANLEITUNG.txt                            German end-user guide
 ```

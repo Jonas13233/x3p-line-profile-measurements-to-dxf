@@ -135,8 +135,8 @@ slope:
 x3p_convert.py                           the tool (Python, stdlib + ezdxf)
 start.bat                                one-click launcher for Windows
 profil.dxf / out.dxf                     output
-ANLEITUNG.txt                            German end-user quick guide
-gewinde_profil_gewinde.dwg / .dxf       example (real thread measurement)
+GUIDE.txt                                English end-user guide
+ANLEITUNG.txt                            German end-user guide
 ```
 
 ---

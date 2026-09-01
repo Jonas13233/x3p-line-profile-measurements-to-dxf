@@ -1,0 +1,73 @@
+GUIDE - Measurement (.x3p) -> CAD file (DXF/DWG)
+==================================================
+
+WHAT IS THIS FOR?
+-----------------
+This tool reads a measurement file (.x3p) from a tactile/contact measuring
+machine (e.g. Mahr MarSurf CD 140) and turns it into a CAD drawing of the
+measured profile. You can open, view and dimension a thread or contour
+profile in CAD.
+
+WHAT'S IN THIS FOLDER?
+----------------------
+  x3p_convert.py              the tool (Python script)
+  start.bat                   one-click launcher for Windows
+  README.md                   project documentation
+  this file                   the user guide
+
+OPENING YOUR PROFILE (already finished):
+  1. Open gewinde_profil_gewinde.dwg directly in Inventor/AutoCAD
+  2. Done - the thread appears as a sawtooth profile (scale-true)
+
+CONVERTING A NEW MEASUREMENT TO CAD:
+  Way A (easiest):  Put your .x3p in this folder -> double-click
+                    start.bat -> profil.dxf is created
+  Way B (manual):   python x3p_convert.py yours.x3p --dxf profil.dxf
+                    --zh 1 --center --detrend
+
+MAKING A .DWG FROM THE .DXF:
+  Open the .dxf in Inventor (Sketch > Insert > ACAD) and save as .dwg.
+  Or convert it with the free ODA File Converter.
+
+WHAT DO THE OPTIONS MEAN?
+-------------------------
+  --center     Center the profile (X from 0, Z about the mean) - prevents
+               an empty/black view in CAD.
+  --detrend    Remove the (obliquely measured) linear slope - makes
+               threads appear as a clean sawtooth profile.
+  --zh 1       scale-true in mm (recommended with center + detrend).
+  --csv file   additionally export the raw data as text.
+  --plt        show the profile as a text diagram in the terminal.
+
+  Default in start.bat is already: --zh 1 --center --detrend
+
+HOW ACCURATE IS THIS?
+---------------------
+The drawing is AS ACCURATE AS THE MEASUREMENT - the conversion is
+lossless, nothing is smoothed or invented:
+  - all measurement points are taken over 1:1 (64-bit precision)
+  - machine measuring resolution (from the measurement file):
+      X accuracy ~ 1 um (0.001 mm)
+      Z sampling resolution = 1 nm (0.000001 mm)
+      point spacing = 0.5 um
+      reference instrument: Mahr MarSurf CD 140, probe PG A 24-350-25
+
+ABOUT DETREND:
+  - For flank angle, thread depth, pitch: --detrend is correct.
+  - For the absolute location/inclination in space: run WITHOUT --detrend.
+
+REQUIREMENTS:
+  - Python 3 installed (python.org; tick "Add Python to PATH" at setup)
+  - Internet on the first run (the script then automatically installs
+    the ezdxf library; after that it works offline)
+
+IF "Python was not found" APPEARS:
+  That is the Microsoft Store placeholder - your Windows has no real
+  Python yet. Solution: download from https://www.python.org/downloads/,
+  at setup be SURE to tick "Add Python to PATH", then Install now.
+  Afterwards run start.bat again.
+
+TIPS:
+  - If Inventor won't open the DXF: use Sketch > Insert > ACAD (not
+    File > Open).
+  - Black/empty view: convert with --center, or zoom to fit in CAD.

@@ -56,6 +56,19 @@ python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center
 
 Prerequisite (Debian/Ubuntu): `python3 -m pip install ezdxf`
 
+## Batch processing (multiple files)
+
+Pass several `.x3p` files at once — each is converted and every output takes the
+**same name as its input** (space and special characters and numbers are kept,
+e.g. `Gewinde M12 (B-Spitze).x3p → Gewinde M12 (B-Spitze).dxf`).
+
+```bash
+python3 x3p_convert.py a.x3p b.x3p c.x3p --dxf --center --detrend --zh 1
+# → a.dxf, b.dxf, c.dxf
+```
+
+`start.bat` on Windows converts **all** `.x3p` files in its folder automatically.
+
 ---
 
 ## Options
@@ -72,6 +85,11 @@ Prerequisite (Debian/Ubuntu): `python3 -m pip install ezdxf`
 | `--plt` | Show profile as a terminal text diagram |
 
 **Default for thread profiles:** `--zh 1 --center --detrend`
+
+**Batch:** give several `.x3p` files as arguments; each output keeps the input
+file name (special characters and numbers preserved). An explicit output path is
+only used in single-file mode — in batch mode every output is named after its
+source file.
 
 ---
 

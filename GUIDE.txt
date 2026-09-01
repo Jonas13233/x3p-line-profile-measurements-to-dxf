@@ -26,6 +26,9 @@ CONVERTING A NEW MEASUREMENT TO CAD:
   Way B (manual):   python x3p_convert.py yours.x3p --dxf --zh 1 --center --detrend
                     (--dxf without a path uses the same name as the .x3p;
                      --dxf profil.dxf would use the explicit name)
+  Batch:            python x3p_convert.py a.x3p b.x3p c.x3p --dxf --zh 1 --center --detrend
+                    converts ALL of them at once -> a.dxf, b.dxf, c.dxf.
+                    start.bat converts ALL .x3p in the folder automatically.
 
 MAKING A .DWG FROM THE .DXF:
   Open the .dxf in Inventor (Sketch > Insert > ACAD) and save as .dwg.

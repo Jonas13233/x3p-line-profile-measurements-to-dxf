@@ -27,6 +27,9 @@ FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
   Weg B (manuell):      python x3p_convert.py deine.x3p --dxf --zh 1 --center --detrend
                         (--dxf ohne Pfad = gleicher Name wie die x3p;
                          --dxf profil.dxf wuerde den Namen profil nutzen)
+  Stapel (alle auf einmal):  python x3p_convert.py a.x3p b.x3p c.x3p --dxf --zh 1
+                             --center --detrend  -> erzeugt a.dxf, b.dxf, c.dxf.
+                             start.bat wandelt automatisch ALLE .x3p im Ordner um.
 
 SO MACHST DU DAR AUS EINE .DWG:
   Oeffne die .dxf in Inventor (Skizze > Einfuegen > ACAD) und speichere

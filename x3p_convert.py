@@ -20,6 +20,9 @@ Verwendung:
   python3 x3p_convert.py datei.x3p --x3p fuer_gw.x3p --plt
   python3 x3p_convert.py datei.x3p --dxf            # -> datei.dxf (gleicher Name wie die x3p)
   python3 x3p_convert.py datei.x3p --dxf beliebiger.dxf
+  # Stapelverarbeitung (mehrere Dateien, auch mit Sonderzeichen/Zahlen im Namen):
+  python3 x3p_convert.py a.x3p b.x3p c.x3p --dxf --center --detrend
+  #   -> a.dxf, b.dxf, c.dxf  (Name jeder Ausgabe = Name der jeweiligen x3p)
 
 Nur Python-Standardbibliothek (kein numpy noetig). Fuer CSV/Plot reicht stdlib
 komplett; die Pfad-Logik ist Windows- und Linux-tauglich.
@@ -274,68 +277,116 @@ def write_dxf(pts, out_path, zh=None, center=False):
     return out_path
 
 def main():
-    if len(sys.argv) < 2:
-        log("Nutzung: python3 x3p_convert.py datei.x3p [--csv out.csv] [--plt] [--x3p out.x3p] [--xz out.txt] [--dxf [out.dxf]] [--zh Z] [--center] [--detrend]  (--dxf ohne Pfad -> gleicher Name wie die x3p)")
+    argv = sys.argv[1:]
+    if not argv:
+        log("Nutzung: python3 x3p_convert.py datei1.x3p [datei2.x3p ...] [--dxf [out.dxf]] [--csv [out.csv]] [--x3p [out.x3p]] [--xz [out.txt]] [--zh Z] [--center] [--detrend] [--plt]")
+        log("Stapelverarbeitung: mehrere .x3p nacheinander; ohne expliziten Ausgabepfad")
+        log("erhaelt jede Ausgabe den Namen der jeweiligen x3p (a.x3p -> a.dxf).")
         sys.exit(2)
-    path = sys.argv[1]
-    args = sys.argv[2:]
-    out_csv = args[args.index("--csv")+1] if "--csv" in args else None
-    do_plt = "--plt" in args
-    out_x3p = args[args.index("--x3p")+1] if "--x3p" in args else None
-    with open(path, "rb") as f:
-        raw = f.read()
-    x = X3P(raw)
-    log("Feature:", x.feature, "| Matrix:", x.size_x, x.size_y, x.size_z)
-    log("CX:", x.CX, "CY:", x.CY, "CZ:", x.CZ)
-    pts = x.read_matrix()
-    # NaN-Punkte (ungültige Kontakt-/Tastpunkte) entfernen
-    before = len(pts)
-    pts = [p for p in pts if all(_isfinite(v) for v in (p["x"], p["y"], p["z"]))]
-    if len(pts) != before:
-        log("NaN-Punkte entfernt:", before - len(pts))
-    n = len(pts)
-    if n == 0:
-        log("Keine Punkte gelesen."); sys.exit(1)
-    xs = [p["x"] for p in pts]; zs = [p["z"] for p in pts]
-    log("Punkte:", n, "| X-Bereich:", min(xs), "..", max(xs), "| Z-Bereich:", min(zs), "..", max(zs))
-    if out_csv:
-        with open(out_csv, "w", newline="") as fh:
-            fh.write("x,y,z\n")
-            for p in pts:
-                fh.write("%.10g,%.10g,%.10g\n" % (p["x"], p["y"], p["z"]))
-        log("CSV geschrieben:", out_csv)
-    if do_plt:
-        plot_ascii(xs, zs, width=80, height=24)
-    if out_x3p:
-        x.as_incremental_x3p(pts, out_x3p)
-        log("Incremental-x3p geschrieben:", out_x3p)
-    import os
-    # MountainsMap-ASCII: Zwei-Spalten X + Z (dezimal-mit-Punkt), strikt fuer Profil-Import
-    pz = args[args.index("--xz")+1] if "--xz" in args else None
-    if pz:
-        with open(pz, "w", newline="") as fh:
-            fh.write("# x z\n")
-            for p in sorted(pts, key=lambda q: q["x"]):
-                fh.write("%.10g %.10g\n" % (p["x"], p["z"]))
-        log("XZ-Datei (Mountains-Profil-Import) geschrieben:", pz)
-    # DXF-Export (via ezdxf, valide fuer ODA/Inventor)
-    # --dxf akzeptiert optional einen Pfad; ohne Pfad wird automatisch der
-    # Dateiname der Eingabe-x3p uebernommen (gleicher Basisname, Endung .dxf).
-    pdxf = None
-    dxi = args.index("--dxf") if "--dxf" in args else -1
-    if dxi >= 0:
-        nxt = args[dxi+1] if dxi + 1 < len(args) else None
-        if nxt and not nxt.startswith("--"):
-            pdxf = nxt          # expliziter Pfad gewinnt
+
+    # Argumente parsen: Eingabedateien = Token ohne "--"; Optionswerte rauben den
+    # naechsten Token nur, wenn er nicht mit "--" beginnt (daher optional).
+    # ovals enthaelt NUR gesetzte Ausgabe-Flags; Wert None bedeutet "Name aus x3p ableiten".
+    ovals = {}
+    bools = set()
+    inputs = []
+    i = 0
+    while i < len(argv):
+        t = argv[i]
+        if t in ("--csv", "--x3p", "--xz", "--dxf", "--zh"):
+            if i + 1 < len(argv) and not argv[i+1].startswith("--"):
+                ovals[t] = argv[i+1]
+                i += 2
+            else:
+                ovals[t] = None
+                i += 1
+        elif t in ("--center", "--detrend", "--plt"):
+            bools.add(t); i += 1
+        elif t.startswith("--"):
+            log("Unbekannte Option:", t); sys.exit(2)
         else:
-            pdxf = os.path.splitext(path)[0] + ".dxf"   # Name == Name der x3p
-    pxh  = float(args[args.index("--zh")+1]) if "--zh" in args else None
-    pcen = "--center" in args
-    pdtr = "--detrend" in args
-    if pdxf:
-        pts_out = _detrend(pts) if pdtr else pts
-        write_dxf(pts_out, pdxf, zh=pxh, center=pcen)
-        log("DXF geschrieben:", pdxf, "(center=%s, detrend=%s)" % (pcen, pdtr))
+            inputs.append(t); i += 1
+
+    if not inputs:
+        log("Keine .x3p-Datei(en) angegeben.")
+        sys.exit(2)
+    multi = len(inputs) > 1
+    pxh  = float(ovals["--zh"]) if "--zh" in ovals and ovals["--zh"] is not None else None
+    pcen = "--center" in bools
+    pdtr = "--detrend" in bools
+    do_plt = "--plt" in bools
+
+    def out_path(cfg_val, path, ext):
+        """Expliziter Pfad (nur Einzeldatei) ODER Namensableitung von der x3p.
+        Abgeleiteter Name nie gleich der Eingabedatei -> sonst wuerde z.B. ein
+        re-serialisiertes --x3p die Quelle ueberschreiben."""
+        if cfg_val is not None and not multi:
+            return cfg_val
+        if cfg_val is not None and multi:
+            log("Hinweis: expliziter Ausgabepfad '%s' wird fuer die Stapel-" % cfg_val,
+                "verarbeitung ignoriert; Name wird pro Datei abgeleitet.")
+        base, pext = os.path.splitext(path)
+        out = base + "." + ext
+        if os.path.normcase(os.path.abspath(out)) == os.path.normcase(os.path.abspath(path)):
+            return base + "_incremental." + ext
+        return out
+
+    for idx, path in enumerate(inputs):
+        if multi:
+            log("== Datei %d/%d: %s ==" % (idx + 1, len(inputs), path))
+        with open(path, "rb") as f:
+            raw = f.read()
+        x = X3P(raw)
+        log("Feature:", x.feature, "| Matrix:", x.size_x, x.size_y, x.size_z)
+        log("CX:", x.CX, "CY:", x.CY, "CZ:", x.CZ)
+        pts = x.read_matrix()
+        # NaN-Punkte (ungültige Kontakt-/Tastpunkte) entfernen
+        before = len(pts)
+        pts = [p for p in pts if all(_isfinite(v) for v in (p["x"], p["y"], p["z"]))]
+        if len(pts) != before:
+            log("NaN-Punkte entfernt:", before - len(pts))
+        n = len(pts)
+        if n == 0:
+            log("Keine Punkte gelesen (Datei %s)." % path); continue
+        xs = [p["x"] for p in pts]; zs = [p["z"] for p in pts]
+        log("Punkte:", n, "| X-Bereich:", min(xs), "..", max(xs),
+            "| Z-Bereich:", min(zs), "..", max(zs))
+
+        if "--csv" in ovals:
+            out_csv = out_path(ovals["--csv"], path, "csv")
+            if out_csv:
+                with open(out_csv, "w", newline="") as fh:
+                    fh.write("x,y,z\n")
+                    for p in pts:
+                        fh.write("%.10g,%.10g,%.10g\n" % (p["x"], p["y"], p["z"]))
+                log("CSV geschrieben:", out_csv)
+
+        if do_plt:
+            plot_ascii(xs, zs, width=80, height=24)
+
+        if "--x3p" in ovals:
+            out_x3p = out_path(ovals["--x3p"], path, "x3p")
+            if out_x3p:
+                x.as_incremental_x3p(pts, out_x3p)
+                log("Incremental-x3p geschrieben:", out_x3p)
+
+        # MountainsMap-ASCII: Zwei-Spalten X + Z, strikt fuer Profil-Import
+        if "--xz" in ovals:
+            pz = out_path(ovals["--xz"], path, "xz")
+            if pz:
+                with open(pz, "w", newline="") as fh:
+                    fh.write("# x z\n")
+                    for p in sorted(pts, key=lambda q: q["x"]):
+                        fh.write("%.10g %.10g\n" % (p["x"], p["z"]))
+                log("XZ-Datei (Mountains-Profil-Import) geschrieben:", pz)
+
+        # DXF-Export (via ezdxf, valide fuer ODA/Inventor)
+        if "--dxf" in ovals:
+            pdxf = out_path(ovals["--dxf"], path, "dxf")
+            if pdxf:
+                pts_out = _detrend(pts) if pdtr else pts
+                write_dxf(pts_out, pdxf, zh=pxh, center=pcen)
+                log("DXF geschrieben:", pdxf, "(center=%s, detrend=%s)" % (pcen, pdtr))
 
 def plot_ascii(xs, zs, width=78, height=20):
     if not xs: return

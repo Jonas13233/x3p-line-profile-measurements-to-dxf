@@ -47,17 +47,7 @@ echo Gefundene x3p-Dateien in diesem Ordner:
 dir /b *.x3p 2>nul
 echo.
 
-rem ---- erste x3p-Datei nehmen ----
-set "SRC="
-for %%f in (*.x3p) do set SRC=%%f
-if "%SRC%"=="" (
-  echo FEHLER: Keine .x3p-Datei in diesem Ordner gefunden.
-  pause
-  exit /b 1
-)
-
-echo Konvertiere %SRC% ...
-rem ezdxf sicherstellen (fuer valide, ODA-/Inventor-kompatibele DXF)
+rem ---- ezdxf sicherstellen (fuer valide, ODA-/Inventor-kompatibele DXF) ----
 %PY% -m ezdxf 1>nul 2>nul
 if errorlevel 1 (
   echo Installiere erforderliche Bibliothek "ezdxf" ...
@@ -69,16 +59,34 @@ if errorlevel 1 (
     exit /b 1
   )
 )
-%PY% x3p_convert.py "%SRC%" --dxf --zh 1 --center --detrend
-if errorlevel 1 (
+
+rem ---- ALLE .x3p-Dateien in diesem Ordner umwandeln ----
+set "COUNT=0"
+set "ERR=0"
+for %%f in (*.x3p) do (
+  set /a COUNT+=1
   echo.
-  echo Konvertierung fehlgeschlagen - siehe Meldung oben.
+  echo Konvertiere %%f ...
+  %PY% x3p_convert.py "%%f" --dxf --zh 1 --center --detrend
+  if errorlevel 1 (
+    echo   FEHLER bei "%%f" - siehe Meldung oben. Fahre mit der naechsten fort.
+    set "ERR=1"
+  )
+)
+if "%COUNT%"=="0" (
+  echo FEHLER: Keine .x3p-Datei in diesem Ordner gefunden.
   pause
   exit /b 1
 )
 
 echo.
-echo FERTIG! Ergebnis: %~nSRC.dxf  ^(gleicher Name wie die x3p-Datei^)
+if "%ERR%"=="1" (
+  echo FERTIG - vereinzelte Fehler siehe oben. Ergebnis pro konvertierter
+  echo Datei: gleicher Name, Endung .dxf.
+) else (
+  echo FERTIG! %COUNT% Datei(en) konvertiert. Ergebnis pro Datei: gleicher Name,
+  echo Endung .dxf (Sonderzeichen und Zahlen im Namen bleiben erhalten).
+)
 echo Oeffne die DXF z.B. in AutoCAD/Inventor/Fusion und speichere als .dwg.
 echo.
 pause

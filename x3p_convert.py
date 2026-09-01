@@ -331,9 +331,7 @@ def main():
             return base + "_incremental." + ext
         return out
 
-    for idx, path in enumerate(inputs):
-        if multi:
-            log("== Datei %d/%d: %s ==" % (idx + 1, len(inputs), path))
+    def process(path):
         with open(path, "rb") as f:
             raw = f.read()
         x = X3P(raw)
@@ -347,7 +345,7 @@ def main():
             log("NaN-Punkte entfernt:", before - len(pts))
         n = len(pts)
         if n == 0:
-            log("Keine Punkte gelesen (Datei %s)." % path); continue
+            log("Keine Punkte gelesen (Datei %s)." % path); return
         xs = [p["x"] for p in pts]; zs = [p["z"] for p in pts]
         log("Punkte:", n, "| X-Bereich:", min(xs), "..", max(xs),
             "| Z-Bereich:", min(zs), "..", max(zs))
@@ -387,6 +385,15 @@ def main():
                 pts_out = _detrend(pts) if pdtr else pts
                 write_dxf(pts_out, pdxf, zh=pxh, center=pcen)
                 log("DXF geschrieben:", pdxf, "(center=%s, detrend=%s)" % (pcen, pdtr))
+
+    for idx, path in enumerate(inputs):
+        if multi:
+            log("== Datei %d/%d: %s ==" % (idx + 1, len(inputs), path))
+        try:
+            process(path)
+        except Exception as e:
+            log("FEHLER bei", path, ":", type(e).__name__, "-", e)
+            continue
 
 def plot_ascii(xs, zs, width=78, height=20):
     if not xs: return

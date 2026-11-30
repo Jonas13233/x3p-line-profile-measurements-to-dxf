@@ -252,13 +252,8 @@ def _detrend(pts):
     inter = mz - slope*mx
     return [{"x": xs[i], "y": p["y"], "z": zs[i] - (slope*xs[i] + inter)} for i, p in enumerate(pts)]
 
-def write_dxf(pts, out_path, zh=None, center=False):
-    """Schreibt ein valides ASCII-DXF (R2000) MIT ezdxf. ezdxf ist erforderlich
-    (Hand-Version entfernt, da ODA/Inventor strengere Syntax fordert als ezdxf).
-    x3p-Achsen (Meter) -> mm. Z mit --zh skaliert (default 1000).
-    center=True: verschiebt Profil auf X ab 0 und Z um Mittelwert zentriert
-    (damit es in CAD ohne Zoom-Suche sichtbar ist)."""
-    import ezdxf
+def dxf_points(pts, zh=None, center=False):
+    """Gemeinsame Profilgeometrie für CAD und Vorschau (in mm)."""
     if zh is None:
         zh = 1000.0
     pts_sorted = sorted(pts, key=lambda q: q["x"])
@@ -269,6 +264,13 @@ def write_dxf(pts, out_path, zh=None, center=False):
         points = [((p["x"]-x0)*1000.0, (p["z"]-zmean)*1000.0*zf) for p in pts_sorted]
     else:
         points = [(p["x"]*1000.0, p["z"]*1000.0*zf) for p in pts_sorted]
+    return points
+
+def write_dxf(pts, out_path, zh=None, center=False):
+    return save_dxf_points(dxf_points(pts, zh, center), out_path)
+
+def save_dxf_points(points, out_path):
+    import ezdxf
     doc = ezdxf.new("R2000", setup=True)
     doc.units = ezdxf.units.MM
     doc.layers.add("PROFIL", color=7)

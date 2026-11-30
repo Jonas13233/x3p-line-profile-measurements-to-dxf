@@ -34,14 +34,10 @@ Open source, free to use, modify and redistribute (MIT license).
 
 ## Quick start (Windows)
 
-```
-1. Install Python 3 (python.org) — tick "Add Python to PATH" during setup
-2. Put your .x3p file in the same folder as start.bat
-3. Double-click start.bat → creates <same-name>.dxf (e.g. meine.x3p → meine.dxf)
-```
-
-The `ezdxf` library is installed automatically on first run
-(internet needed once, then works offline).
+1. Install Python 3 with Tcl/Tk (python.org).
+2. Double-click `start.bat`. On first launch it installs `ezdxf` and `tkinterdnd2` in a project-local virtual environment (internet required once).
+3. Drop X3P files onto the window or use **Dateien hinzufügen**. Select a file to preview the actual centered, detrended DXF polyline in mm.
+4. Export the selected profile. Keep the checkbox on to save beside the source using its name, or clear it to pick a DXF name and folder. No folders are scanned.
 
 ## Quick start (manual / Linux)
 
@@ -67,7 +63,6 @@ python3 x3p_convert.py a.x3p b.x3p c.x3p --dxf --center --detrend --zh 1
 # → a.dxf, b.dxf, c.dxf
 ```
 
-`start.bat` on Windows converts **all** `.x3p` files in its folder automatically.
 
 ---
 

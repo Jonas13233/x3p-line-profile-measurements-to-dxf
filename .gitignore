@@ -21,3 +21,7 @@ build/
 Thumbs.db
 .idea/
 .vscode/
+# Local measurement data and CAD exports are private
+*.x3p
+*.dxf
+*.dwg

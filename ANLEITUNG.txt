@@ -21,15 +21,16 @@ SO ÖFFNEST DU DEIN PROFIL (schon fertig):
   2. Fertig - das Gewinde erscheint als Saegzahn-Profil (maßstabsgetreu)
 
 FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
-  Weg A (einfachste):  Lege deine .x3p in diesen Ordner -> Doppelklick
-                       start.bat -> es entsteht eine DXF mit DEMSELBEN Namen
-                       (deine.x3p -> deine.dxf)
+  Weg A: start.bat doppelklicken. Eine oder mehrere .x3p ins Fenster ziehen
+         oder über "Dateien hinzufügen" wählen. Ein Profil anklicken und die
+         Vorschau prüfen. Exportiert wird nur das ausgewählte Profil.
+         Mit Häkchen: gleicher Name im Quellordner, Endung .dxf.
+         Ohne Häkchen: Zielordner und Dateinamen selbst wählen.
   Weg B (manuell):      python x3p_convert.py deine.x3p --dxf --zh 1 --center --detrend
                         (--dxf ohne Pfad = gleicher Name wie die x3p;
                          --dxf profil.dxf wuerde den Namen profil nutzen)
   Stapel (alle auf einmal):  python x3p_convert.py a.x3p b.x3p c.x3p --dxf --zh 1
                              --center --detrend  -> erzeugt a.dxf, b.dxf, c.dxf.
-                             start.bat wandelt automatisch ALLE .x3p im Ordner um.
 
 SO MACHST DU DAR AUS EINE .DWG:
   Oeffne die .dxf in Inventor (Skizze > Einfuegen > ACAD) und speichere

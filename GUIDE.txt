@@ -64,9 +64,9 @@ ABOUT DETREND:
   - For the absolute location/inclination in space: run WITHOUT --detrend.
 
 REQUIREMENTS:
-  - Python 3 installed (python.org; tick "Add Python to PATH" at setup)
-  - Internet on the first run (the script then automatically installs
-    the ezdxf library; after that it works offline)
+  - start.bat checks for Python 3.10+ with Tcl/Tk. If missing, J (yes)
+    installs Python 3.13 via WinGet for your account. N exits without installing.
+  - Internet is only needed for installing Python or missing GUI libraries.
 
 IF "Python was not found" APPEARS:
   That is the Microsoft Store placeholder - your Windows has no real

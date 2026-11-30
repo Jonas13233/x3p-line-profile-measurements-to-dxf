@@ -67,9 +67,9 @@ HINWEIS ZU DETREND:
   - Fuer die absolute Lage/Neigung im Raum: OHNE --detrend starten.
 
 VORAUSSETZUNGEN:
-  - Python 3 installiert (python.org; beim Setup "Add Python to PATH" anklicken)
-  - Internet beim ersten Start (Skript installiert dann automatisch die
-    Bibliothek ezdxf; danach laeuft es offline)
+  - start.bat prüft Python 3.10+ mit Tcl/Tk. Fehlt es, installiert J (Ja)
+    Python 3.13 per WinGet für dein Benutzerkonto. N beendet den Start.
+  - Internet wird nur zur Installation von Python bzw. GUI-Bibliotheken benötigt.
 
 FALLS "Python wurde nicht gefunden" KOMMT:
   Der Microsoft-Store-Platzhalter - dein Windows hat noch kein echtes Python.

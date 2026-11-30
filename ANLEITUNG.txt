@@ -24,8 +24,9 @@ FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
   Weg A: start.bat doppelklicken. Eine oder mehrere .x3p ins Fenster ziehen
          oder über "Dateien hinzufügen" wählen. Ein Profil anklicken und die
          Vorschau prüfen. Exportiert wird nur das ausgewählte Profil.
-         Mit Häkchen: gleicher Name im Quellordner, Endung .dxf.
-         Ohne Häkchen: Zielordner und Dateinamen selbst wählen.
+         „Namen der X3P übernehmen“ aus: nur den Dateinamen eingeben.
+         „Im Ordner der X3P speichern“ aus: einen Zielordner auswählen.
+         Beide Häkchen sind unabhängig. Die Endung bleibt .dxf.
   Weg B (manuell):      python x3p_convert.py deine.x3p --dxf --zh 1 --center --detrend
                         (--dxf ohne Pfad = gleicher Name wie die x3p;
                          --dxf profil.dxf wuerde den Namen profil nutzen)

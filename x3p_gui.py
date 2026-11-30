@@ -1,10 +1,11 @@
 """Local X3P profile viewer and explicit, single-profile DXF export."""
 import math
 import os
+import re
 from pathlib import Path
 import tempfile
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from PIL import Image, ImageDraw, ImageOps, ImageTk
 from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -54,6 +55,16 @@ def load_profile(path):
     return dxf_points(_detrend(valid), zh=1, center=True)
 
 
+def dxf_filename(value):
+    """Accept a filename, never a path (including Windows drives and streams)."""
+    name = value.strip()
+    stem = name[:-4] if name.lower().endswith(".dxf") else name
+    if (not stem or stem.endswith((".", " ")) or re.search(r'[<>:"/\\|?*\x00-\x1f]', stem)
+            or re.match(r"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]) *(?:\.|$)", stem, re.I)):
+        raise ValueError("Bitte nur einen gültigen Dateinamen eingeben, keinen Pfad.")
+    return stem + ".dxf"
+
+
 def export_profile(points, dest):
     # Do not truncate an existing drawing if serialization fails.
     with tempfile.NamedTemporaryFile(dir=dest.parent, suffix=".dxf", delete=False) as f:
@@ -95,21 +106,26 @@ class Viewer:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.schedule_draw)
         self.same = tk.BooleanVar(value=True)
-        check = ttk.Checkbutton(row, variable=self.same, text="Namen der X3P übernehmen")
-        check.grid(row=0, column=0, sticky="w")
+        self.same_folder = tk.BooleanVar(value=True)
+        self.last_folder = None
+        options = ttk.Frame(row)
+        options.grid(row=0, column=0, sticky="w")
+        ttk.Checkbutton(options, variable=self.same, text="Namen der X3P übernehmen").pack(anchor="w")
+        ttk.Checkbutton(options, variable=self.same_folder, text="Im Ordner der X3P speichern").pack(anchor="w")
         self.button = ttk.Button(row, text="Ausgewähltes Profil exportieren …", command=self.export, state="disabled")
         self.button.grid(row=0, column=1, sticky="e")
         row.columnconfigure(1, weight=1)
 
         def reflow(event):
-            narrow = event.width < check.winfo_reqwidth() + self.button.winfo_reqwidth() + 12
+            narrow = event.width < options.winfo_reqwidth() + self.button.winfo_reqwidth() + 12
             self.button.grid_configure(row=int(narrow), column=int(not narrow), sticky="w" if narrow else "e")
             for label in (hint, status):
                 label.configure(wraplength=max(1, event.width))
 
         row.bind("<Configure>", reflow)
         # Leave room for the stacked controls and a useful preview on resize.
-        root.minsize(min(max(check.winfo_reqwidth(), self.button.winfo_reqwidth()) + round(32*ratio),
+        root.update_idletasks()
+        root.minsize(min(max(options.winfo_reqwidth(), self.button.winfo_reqwidth()) + round(32*ratio),
                          int(sw*.9)), min(round(390*ratio), int(sh*.84)))
         root.drop_target_register(DND_FILES)
         root.dnd_bind("<<Drop>>", self.drop)
@@ -185,18 +201,27 @@ class Viewer:
     def export(self):
         if self.active is None:
             return
-        dest = self.active.with_suffix(".dxf")
-        if self.same.get():
-            if dest.exists() and not messagebox.askyesno("DXF ersetzen?", f"Vorhandene Datei ersetzen?\n{dest}"):
+        folder = self.active.parent
+        name = self.active.with_suffix(".dxf").name
+        if not self.same.get():
+            choice = simpledialog.askstring("DXF-Dateiname", "Dateiname (ohne Ordner):",
+                                            initialvalue=name, parent=self.root)
+            if choice is None:
                 return
-        else:
-            choice = filedialog.asksaveasfilename(initialdir=dest.parent, initialfile=dest.name,
-                                                  defaultextension=".dxf", filetypes=[("DXF", "*.dxf")])
+            try:
+                name = dxf_filename(choice)
+            except ValueError as exc:
+                messagebox.showerror("Dateiname", str(exc))
+                return
+        if not self.same_folder.get():
+            choice = filedialog.askdirectory(title="Zielordner für die DXF wählen",
+                                             initialdir=self.last_folder or folder,
+                                             mustexist=True, parent=self.root)
             if not choice:
                 return
-            dest = Path(choice)
-        if dest.suffix.lower() != ".dxf":
-            messagebox.showerror("Export", "Bitte einen Dateinamen mit der Endung .dxf wählen.")
+            folder = self.last_folder = Path(choice)
+        dest = folder / name
+        if dest.exists() and not messagebox.askyesno("DXF ersetzen?", f"Vorhandene Datei ersetzen?\n{dest}"):
             return
         try:
             export_profile(self.points, dest)

@@ -37,7 +37,7 @@ Open source, free to use, modify and redistribute (MIT license).
 1. Install Python 3 with Tcl/Tk (python.org).
 2. Double-click `start.bat`. It installs missing GUI dependencies (`ezdxf`, `tkinterdnd2`, `Pillow`) in a project-local virtual environment. Internet is only needed for installation.
 3. Drop X3P files onto the window or use **Dateien hinzufügen**. Select a file to preview the actual centered, detrended DXF polyline in mm.
-4. Export the selected profile. Keep the checkbox on to save beside the source using its name, or clear it to pick a DXF name and folder. No folders are scanned.
+4. Export the selected profile. Two independent checkboxes control the filename and folder. Uncheck the first to enter a custom DXF filename, or the second to select another output directory. Leave both checked to save beside the source using its name. No folders are scanned.
 
 ## Quick start (manual / Linux)
 

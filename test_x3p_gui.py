@@ -8,7 +8,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import ezdxf
-from x3p_gui import TkinterDnD, Viewer, enable_native_dpi, render_profile
+from x3p_gui import TkinterDnD, Viewer, dxf_filename, enable_native_dpi, render_profile
 
 
 def fixture(path, values):
@@ -21,6 +21,12 @@ def fixture(path, values):
 
 
 class GuiTest(unittest.TestCase):
+    def test_name_cannot_change_folder(self):
+        for invalid in ("", "..", "../profil", r"..\profil", "C:profil", "aux.dxf", ".dxf"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                dxf_filename(invalid)
+        self.assertEqual(dxf_filename("Müller 1.2.DXF"), "Müller 1.2.dxf")
+
     def test_antialias_and_responsive_layout(self):
         enable_native_dpi()
         root = TkinterDnD.Tk()
@@ -66,12 +72,29 @@ class GuiTest(unittest.TestCase):
                 self.assertEqual(ui.paths, [a, b])
                 ui.same.set(False)
                 out = Path(tmp)/"Eigener Name.dxf"
-                with patch("x3p_gui.filedialog.asksaveasfilename", return_value=str(out)):
+                with patch("x3p_gui.simpledialog.askstring", return_value=out.stem):
                     ui.export()
                 self.assertFalse(b.with_suffix(".dxf").exists())
                 line, = ezdxf.readfile(out).modelspace().query("LWPOLYLINE")
                 self.assertEqual(list(line.get_points("xy")), ui.points)
                 self.assertAlmostEqual(ui.points[1][1], 4/3)
+                other = Path(tmp)/"Ziel"
+                other.mkdir()
+                ui.same_folder.set(False)
+                with patch("x3p_gui.filedialog.askdirectory", return_value=""):
+                    ui.same.set(True)
+                    ui.export()
+                    self.assertFalse(b.with_suffix(".dxf").exists())
+                with patch("x3p_gui.filedialog.askdirectory", return_value=str(other)) as choose_dir:
+                    ui.export()
+                    self.assertTrue((other/"B.dxf").is_file())
+                    ui.same.set(False)
+                    with patch("x3p_gui.simpledialog.askstring", return_value=None):
+                        ui.export()
+                    choose_dir.assert_called_once()
+                    with patch("x3p_gui.simpledialog.askstring", return_value="Eigener Name.dxf"):
+                        ui.export()
+                    self.assertTrue((other/out.name).is_file())
             ui.add([bad])
             self.assertFalse(ui.canvas.find_all())
             self.assertTrue(ui.button.instate(["disabled"]))

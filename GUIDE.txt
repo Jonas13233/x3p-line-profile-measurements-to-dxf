@@ -22,6 +22,8 @@ OPENING YOUR PROFILE (already finished):
 CONVERTING A NEW MEASUREMENT TO CAD:
   Way A: Double-click start.bat. Drop files onto the window or click
          "Dateien hinzufügen". Select a profile to preview, then export it.
+         Use the arrows beside the preview or the left/right keys to browse.
+         The dropdown jumps directly to a file; only that profile is loaded.
          The checkboxes are independent. Uncheck the first to enter a new
          filename; uncheck the second to choose another output folder.
   Way B (manual):   python x3p_convert.py yours.x3p --dxf --zh 1 --center --detrend

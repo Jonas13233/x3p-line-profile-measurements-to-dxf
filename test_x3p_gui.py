@@ -8,7 +8,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import ezdxf
-from x3p_gui import TkinterDnD, Viewer, dxf_filename, enable_native_dpi, render_profile
+from x3p_gui import TkinterDnD, Viewer, dxf_filename, enable_native_dpi, load_profile, render_profile
 
 
 def fixture(path, values):
@@ -21,6 +21,37 @@ def fixture(path, values):
 
 
 class GuiTest(unittest.TestCase):
+    def test_gallery_loads_only_displayed_file(self):
+        root = TkinterDnD.Tk()
+        self.addCleanup(root.destroy)
+        ui = Viewer(root)
+        root.update()
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, bad = [Path(tmp)/s for s in ("A.x3p", "other/A.x3p", "bad.x3p")]
+            b.parent.mkdir()
+            fixture(a, [0, .001, 0])
+            fixture(b, [0, .002, 0])
+            bad.touch()
+            with patch("x3p_gui.load_profile", wraps=load_profile) as read:
+                ui.add([a, b, bad])
+                self.assertIn("1/3 · A.x3p", ui.status.get())
+                self.assertTrue(ui.prev.instate(["disabled"]))
+                self.assertNotEqual(*ui.files.cget("values")[:2])
+                old_image = str(ui.preview)
+                ui.next.invoke()
+                self.assertEqual(ui.active, b)
+                self.assertNotIn(old_image, root.image_names())
+                ui.prev.invoke()
+                self.assertEqual(ui.files.current(), 0)
+                ui.files.current(2)
+                ui.files.event_generate("<<ComboboxSelected>>")
+                self.assertIn("3/3 · bad.x3p", ui.status.get())
+                self.assertTrue(ui.next.instate(["disabled"]))
+                self.assertTrue(ui.button.instate(["disabled"]))
+                self.assertIsNone(ui.preview)
+                self.assertFalse(ui.points)
+                self.assertEqual([c.args[0] for c in read.call_args_list], [a, b, a, bad])
+
     def test_name_cannot_change_folder(self):
         for invalid in ("", "..", "../profil", r"..\profil", "C:profil", "aux.dxf", ".dxf"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):

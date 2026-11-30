@@ -80,6 +80,7 @@ class Viewer:
     def __init__(self, root):
         self.root = root
         self.paths = []
+        self.index = -1
         self.points = []
         self.active = None
         root.title("X3P · Profil nach DXF")
@@ -94,17 +95,25 @@ class Viewer:
         hint = ttk.Label(frame, text="X3P-Dateien hierher ziehen oder aus einem beliebigen Ordner hinzufügen.")
         hint.pack(anchor="w")
         ttk.Button(frame, text="Dateien hinzufügen …", command=self.choose).pack(anchor="w", pady=6)
-        self.files = tk.Listbox(frame, height=4, exportselection=False)
+        self.files = ttk.Combobox(frame, state="disabled", height=12)
         self.files.pack(fill="x")
-        self.files.bind("<<ListboxSelect>>", lambda _: self.select())
+        self.files.bind("<<ComboboxSelected>>", lambda _: self.select(self.files.current()))
         self.status = tk.StringVar(value="Noch kein Profil ausgewählt.")
         status = ttk.Label(frame, textvariable=self.status)
         status.pack(anchor="w", pady=("6p", "2p"))
-        self.canvas = tk.Canvas(frame, background="#f6fafb", highlightthickness=0, height=1, width=1)
+        gallery = ttk.Frame(frame)
+        self.prev = ttk.Button(gallery, text="◀", width=3, state="disabled", command=lambda: self.step(-1))
+        self.next = ttk.Button(gallery, text="▶", width=3, state="disabled", command=lambda: self.step(1))
+        self.prev.pack(side="left")
+        self.next.pack(side="right")
+        self.canvas = tk.Canvas(gallery, background="#f6fafb", highlightthickness=0, height=1, width=1)
         row = ttk.Frame(frame)
         row.pack(side="bottom", fill="x", pady=("5p", 0))
+        gallery.pack(fill="both", expand=True)
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.schedule_draw)
+        root.bind("<Left>", lambda _: self.step(-1))
+        root.bind("<Right>", lambda _: self.step(1))
         self.same = tk.BooleanVar(value=True)
         self.same_folder = tk.BooleanVar(value=True)
         self.last_folder = None
@@ -147,35 +156,44 @@ class Viewer:
                 continue
             if path not in self.paths:
                 self.paths.append(path)
-                self.files.insert("end", str(path))
             if first is None:
                 first = self.paths.index(path)
         if first is not None:
-            self.files.selection_clear(0, "end")
-            self.files.selection_set(first)
-            self.files.see(first)
-            self.select()
+            self.files.configure(values=[f"{i}. {p.name}  —  {p.parent}"
+                                         for i, p in enumerate(self.paths, 1)], state="readonly")
+            self.select(first)
         if skipped:
             messagebox.showwarning("Auswahl", "Nur vorhandene .x3p-Dateien wurden hinzugefügt.")
 
-    def select(self):
-        self.points = []
-        self.active = None
-        self.button.configure(state="disabled")
-        self.canvas.delete("all")
-        indices = self.files.curselection()
-        if not indices:
+    def step(self, delta):
+        self.select(self.index + delta)
+        return "break"
+
+    def select(self, index):
+        if not 0 <= index < len(self.paths):
             return
-        path = self.paths[indices[0]]
-        try:
-            self.points = load_profile(path)
-        except Exception as exc:
-            self.status.set(f"Keine Vorschau: {exc}")
-            return
-        self.active = path
-        self.status.set(f"DXF-Vorschau · {len(self.points)} Punkte · X/Z in mm · zentriert, Trend entfernt")
-        self.draw()
-        self.button.configure(state="normal")
+        path = self.paths[index]
+        self.index = index
+        self.files.current(index)
+        self.prev.state(["!disabled" if index > 0 else "disabled"])
+        self.next.state(["!disabled" if index + 1 < len(self.paths) else "disabled"])
+        caption = f"{index + 1}/{len(self.paths)} · {path.name}"
+        if self.active != path:
+            # Release both representations before reading the next file (also on error).
+            self.points = []
+            self.active = None
+            self.button.configure(state="disabled")
+            self.canvas.delete("all")
+            self.preview = None
+            try:
+                self.points = load_profile(path)
+            except Exception as exc:
+                self.status.set(f"{caption} · Keine Vorschau: {exc}")
+                return
+            self.active = path
+            self.draw()
+            self.button.configure(state="normal")
+        self.status.set(f"{caption} · {len(self.points)} Punkte · X/Z in mm · zentriert, Trend entfernt")
 
     def schedule_draw(self, event):
         if self.pending_draw is not None:

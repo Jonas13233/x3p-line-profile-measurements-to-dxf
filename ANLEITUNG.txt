@@ -24,6 +24,8 @@ FALLS DU EINE NEUE MESSUNG IN CAD UMWANDELN WILLST:
   Weg A: start.bat doppelklicken. Eine oder mehrere .x3p ins Fenster ziehen
          oder über "Dateien hinzufügen" wählen. Ein Profil anklicken und die
          Vorschau prüfen. Exportiert wird nur das ausgewählte Profil.
+         Mit ◀/▶ oder den Pfeiltasten blättern; über die Klappliste direkt
+         zu einer Datei springen. Nur das angezeigte Profil wird geladen.
          „Namen der X3P übernehmen“ aus: nur den Dateinamen eingeben.
          „Im Ordner der X3P speichern“ aus: einen Zielordner auswählen.
          Beide Häkchen sind unabhängig. Die Endung bleibt .dxf.

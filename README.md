@@ -57,6 +57,21 @@ on other distributions, install these with your system package manager.
 Python GUI libraries are installed into a separate `.venv-linux/` on first
 use; later launches reuse it. Do not start the GUI with sudo.
 
+## Quick start (NixOS desktop)
+
+From the project directory, use **`nix run .`** instead of `./start.sh`.
+If flakes are disabled, enable them just for this command:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' run .
+```
+
+Run as your normal desktop user (X11 or Wayland with XWayland).
+The flake supplies Python, Tk, Pillow, ezdxf and the native drag-and-drop
+library from the Nix store. No pip, virtual environment, sudo or change to
+`configuration.nix` is needed. The first run downloads/builds dependencies.
+To run the GUI and DXF regression tests on a virtual display: `nix flake check`.
+
 ## Manual conversion (no GUI required)
 
 ```bash

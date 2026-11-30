@@ -12,6 +12,7 @@ WAS LIEGT IN DIESEM ORDNER?
 ----------------------------
   x3p_convert.py              das Werkzeug (Python-Skript)
   start.bat                   Ein-Klick-Start unter Windows
+  flake.nix                   NixOS: statt start.sh im Projektordner nix run . ausführen.
   start.sh                    Linux: im Projektordner ./start.sh ausführen.
                               Falls nötig: sh start.sh. Dieselbe Oberfläche;
                               Systempakete per APT/DNF nur nach Bestätigung.

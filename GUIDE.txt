@@ -12,6 +12,9 @@ WHAT'S IN THIS FOLDER?
 ----------------------
   x3p_convert.py              the tool (Python script)
   start.bat                   one-click launcher for Windows
+  start.sh                    Linux desktop: run ./start.sh in the project folder.
+                              If not executable, use sh start.sh. Same GUI;
+                              system packages via APT/DNF only after confirmation.
   README.md                   project documentation
   this file                   the user guide
 

@@ -12,6 +12,7 @@ gewinde_profil_gewinde.dxf
 __pycache__/
 *.pyc
 .venv/
+.venv-linux/
 venv/
 dist/
 build/

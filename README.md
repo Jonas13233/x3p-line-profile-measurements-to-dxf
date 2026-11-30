@@ -40,7 +40,24 @@ Open source, free to use, modify and redistribute (MIT license).
    Use the preview arrows, left/right keys, or the dropdown to switch files. The caption shows the filename and position. Only the displayed profile is loaded.
 4. Export the selected profile. Two independent checkboxes control the filename and folder. Uncheck the first to enter a custom DXF filename, or the second to select another output directory. Leave both checked to save beside the source using its name. No folders are scanned.
 
-## Quick start (manual / Linux)
+## Quick start (Linux desktop)
+
+In the project directory, run:
+
+```sh
+./start.sh
+```
+
+This opens the same GUI as on Windows, including drag-and-drop, previews and
+selective DXF export. Use a graphical X11 or Wayland session with XWayland.
+If the executable bit was lost when unpacking a ZIP, run `sh start.sh`.
+The launcher checks Python 3.10+, Tkinter, venv and the Xcursor library for drag-and-drop. On systems with APT
+or DNF it offers to install the missing prerequisites **only after confirmation**;
+on other distributions, install these with your system package manager.
+Python GUI libraries are installed into a separate `.venv-linux/` on first
+use; later launches reuse it. Do not start the GUI with sudo.
+
+## Manual conversion (no GUI required)
 
 ```bash
 # DXF in sawtooth thread-display mode (default for threads):
@@ -51,7 +68,8 @@ python3 x3p_convert.py measurement.x3p --dxf --zh 1 --center --detrend
 python3 x3p_convert.py measurement.x3p --dxf profil.dxf --zh 1 --center
 ```
 
-Prerequisite (Debian/Ubuntu): `python3 -m pip install ezdxf`
+Prerequisite for DXF: install `ezdxf` in a Python virtual environment.
+After Linux GUI setup you can run `./.venv-linux/bin/python` instead of `python3` above.
 
 ## Batch processing (multiple files)
 
@@ -149,6 +167,7 @@ slope:
 ```
 x3p_convert.py                           the tool (Python, stdlib + ezdxf)
 start.bat                                one-click launcher for Windows
+start.sh                                 GUI launcher for Linux desktops
 profil.dxf / out.dxf                     output (default: same name as the input .x3p)
 GUIDE.txt                                English end-user guide
 ANLEITUNG.txt                            German end-user guide

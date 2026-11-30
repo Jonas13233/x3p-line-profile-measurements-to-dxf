@@ -12,6 +12,9 @@ WAS LIEGT IN DIESEM ORDNER?
 ----------------------------
   x3p_convert.py              das Werkzeug (Python-Skript)
   start.bat                   Ein-Klick-Start unter Windows
+  start.sh                    Linux: im Projektordner ./start.sh ausführen.
+                              Falls nötig: sh start.sh. Dieselbe Oberfläche;
+                              Systempakete per APT/DNF nur nach Bestätigung.
   gewinde_profil_gewinde.dwg  FERTIGES BEISPIEL: dein Gewindeprofil (CAD)
   gewinde_profil_gewinde.dxf  FERTIGES BEISPIEL: dasselbe als DXF
   diese Datei                 die Anleitung

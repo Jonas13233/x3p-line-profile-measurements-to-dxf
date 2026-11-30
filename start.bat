@@ -11,7 +11,10 @@ if errorlevel 1 (
   ".venv\Scripts\python.exe" -m pip install ezdxf tkinterdnd2 "Pillow>=9.1"
   if errorlevel 1 goto failed
 )
-".venv\Scripts\python.exe" x3p_gui.py
+rem Start the GUI independently so Explorer's temporary console can close.
+if not exist ".venv\Scripts\pythonw.exe" goto failed
+if not exist "x3p_gui.py" goto failed
+start "" ".venv\Scripts\pythonw.exe" "x3p_gui.py"
 if not errorlevel 1 exit /b 0
 :failed
 echo Start fehlgeschlagen. Bitte Python 3 mit Tcl/Tk installieren.

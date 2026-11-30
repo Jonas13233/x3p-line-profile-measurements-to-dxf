@@ -8,7 +8,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import ezdxf
-from x3p_gui import TkinterDnD, Viewer
+from x3p_gui import TkinterDnD, Viewer, enable_native_dpi, render_profile
 
 
 def fixture(path, values):
@@ -21,6 +21,25 @@ def fixture(path, values):
 
 
 class GuiTest(unittest.TestCase):
+    def test_antialias_and_responsive_layout(self):
+        enable_native_dpi()
+        root = TkinterDnD.Tk()
+        self.addCleanup(root.destroy)
+        ui = Viewer(root)
+        ui.points = [(0., 0.), (2., 1.)]
+        for width, stacked in ((380, True), (1000, False)):
+            root.geometry(f"{width}x480")
+            root.update()
+            ui.draw()
+            self.assertEqual(int(ui.button.grid_info()["row"]), int(stacked))
+            self.assertLessEqual(ui.button.winfo_rootx() + ui.button.winfo_width(),
+                                 root.winfo_rootx() + root.winfo_width())
+            self.assertEqual(ui.preview.width(), ui.canvas.winfo_width())
+            self.assertEqual(ui.preview.height(), ui.canvas.winfo_height())
+        for ratio in (1, 1.5, 2):
+            image = render_profile(ui.points, 320, 180, ratio)
+            self.assertGreater(len(image.getcolors()), 2)  # partial pixel coverage
+
     def test_selected_only(self):
         root = TkinterDnD.Tk()
         self.addCleanup(root.destroy)

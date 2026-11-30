@@ -6,9 +6,9 @@ if exist ".venv\Scripts\python.exe" goto dependencies
 py -3 -m venv .venv 2>nul || python -m venv .venv
 if errorlevel 1 goto failed
 :dependencies
-".venv\Scripts\python.exe" -c "import tkinter, tkinterdnd2, ezdxf" >nul 2>nul
+".venv\Scripts\python.exe" -c "import tkinter, tkinterdnd2, ezdxf; from PIL.Image import Resampling" >nul 2>nul
 if errorlevel 1 (
-  ".venv\Scripts\python.exe" -m pip install ezdxf tkinterdnd2
+  ".venv\Scripts\python.exe" -m pip install ezdxf tkinterdnd2 "Pillow>=9.1"
   if errorlevel 1 goto failed
 )
 ".venv\Scripts\python.exe" x3p_gui.py

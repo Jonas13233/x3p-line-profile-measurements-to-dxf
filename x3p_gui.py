@@ -6,8 +6,42 @@ import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from PIL import Image, ImageDraw, ImageOps, ImageTk
 from tkinterdnd2 import DND_FILES, TkinterDnD
 from x3p_convert import X3P, _detrend, dxf_points, save_dxf_points
+
+
+def enable_native_dpi():
+    """Request physical pixels before creating the first Tk window on Windows."""
+    if os.name == "nt":
+        import ctypes
+        try:
+            ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        except AttributeError:  # Older Windows without per-monitor v2
+            ctypes.windll.user32.SetProcessDPIAware()
+
+
+def render_profile(points, width, height, dpi_scale):
+    """Fit the unmodified polyline isotropically; antialias only the display."""
+    # Use a grayscale coverage mask to keep memory bounded on large displays.
+    factor = min(3, max(1, math.isqrt(40_000_000 // (width * height))))
+    mask = Image.new("L", (width * factor, height * factor))
+    draw = ImageDraw.Draw(mask)
+    pad = min(12 * dpi_scale, width / 4, height / 4)
+    x0, x1 = points[0][0], points[-1][0]  # dxf_points sorts by X
+    z0, z1 = min(p[1] for p in points), max(p[1] for p in points)
+    dx, dz = x1 - x0, z1 - z0
+    scale = min((width-2*pad)/dx if dx else math.inf, (height-2*pad)/dz if dz else math.inf)
+    stroke = max(1, round(1.6 * dpi_scale * factor))
+    if math.isfinite(scale):
+        coords = [(((width-dx*scale)/2+(x-x0)*scale)*factor,
+                   ((height+dz*scale)/2-(z-z0)*scale)*factor) for x, z in points]
+        draw.line(coords, fill=255, width=stroke)
+    else:
+        cx, cy = mask.width / 2, mask.height / 2
+        draw.ellipse((cx-stroke, cy-stroke, cx+stroke, cy+stroke), fill=255)
+    coverage = mask.resize((width, height), Image.Resampling.LANCZOS)
+    return ImageOps.colorize(coverage, "#f6fafb", "#087e83")
 
 
 def load_profile(path):
@@ -38,26 +72,45 @@ class Viewer:
         self.points = []
         self.active = None
         root.title("X3P · Profil nach DXF")
-        root.minsize(580, 420)
-        frame = ttk.Frame(root, padding=16)
+        self.pending_draw = None
+        self.preview = None
+        ratio = root.winfo_fpixels("1i") / 96
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        root.geometry(f"{min(round(880*ratio), int(sw*.9))}x{min(round(600*ratio), int(sh*.84))}")
+        frame = ttk.Frame(root, padding="9p")
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="Messprofile", font=("TkDefaultFont", 16, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="X3P-Dateien hierher ziehen oder aus einem beliebigen Ordner hinzufügen.").pack(anchor="w")
+        hint = ttk.Label(frame, text="X3P-Dateien hierher ziehen oder aus einem beliebigen Ordner hinzufügen.")
+        hint.pack(anchor="w")
         ttk.Button(frame, text="Dateien hinzufügen …", command=self.choose).pack(anchor="w", pady=6)
         self.files = tk.Listbox(frame, height=4, exportselection=False)
         self.files.pack(fill="x")
         self.files.bind("<<ListboxSelect>>", lambda _: self.select())
         self.status = tk.StringVar(value="Noch kein Profil ausgewählt.")
-        ttk.Label(frame, textvariable=self.status).pack(anchor="w", pady=(12, 4))
-        self.canvas = tk.Canvas(frame, background="#f6fafb", highlightthickness=0, height=250)
-        self.canvas.pack(fill="both", expand=True)
-        self.canvas.bind("<Configure>", lambda _: self.draw())
+        status = ttk.Label(frame, textvariable=self.status)
+        status.pack(anchor="w", pady=("6p", "2p"))
+        self.canvas = tk.Canvas(frame, background="#f6fafb", highlightthickness=0, height=1, width=1)
         row = ttk.Frame(frame)
-        row.pack(fill="x", pady=(10, 0))
+        row.pack(side="bottom", fill="x", pady=("5p", 0))
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", self.schedule_draw)
         self.same = tk.BooleanVar(value=True)
-        ttk.Checkbutton(row, variable=self.same, text="Namen der X3P übernehmen").pack(side="left")
+        check = ttk.Checkbutton(row, variable=self.same, text="Namen der X3P übernehmen")
+        check.grid(row=0, column=0, sticky="w")
         self.button = ttk.Button(row, text="Ausgewähltes Profil exportieren …", command=self.export, state="disabled")
-        self.button.pack(side="right")
+        self.button.grid(row=0, column=1, sticky="e")
+        row.columnconfigure(1, weight=1)
+
+        def reflow(event):
+            narrow = event.width < check.winfo_reqwidth() + self.button.winfo_reqwidth() + 12
+            self.button.grid_configure(row=int(narrow), column=int(not narrow), sticky="w" if narrow else "e")
+            for label in (hint, status):
+                label.configure(wraplength=max(1, event.width))
+
+        row.bind("<Configure>", reflow)
+        # Leave room for the stacked controls and a useful preview on resize.
+        root.minsize(min(max(check.winfo_reqwidth(), self.button.winfo_reqwidth()) + round(32*ratio),
+                         int(sw*.9)), min(round(390*ratio), int(sh*.84)))
         root.drop_target_register(DND_FILES)
         root.dnd_bind("<<Drop>>", self.drop)
 
@@ -108,25 +161,26 @@ class Viewer:
         self.draw()
         self.button.configure(state="normal")
 
+    def schedule_draw(self, event):
+        if self.pending_draw is not None:
+            self.root.after_cancel(self.pending_draw)
+        self.pending_draw = self.root.after(45, self.draw)
+
     def draw(self):
+        if self.pending_draw is not None:
+            self.root.after_cancel(self.pending_draw)
+            self.pending_draw = None
         c = self.canvas
         c.delete("all")
+        self.preview = None
         if not self.points:
             return
         w, h = c.winfo_width(), c.winfo_height()
         if min(w, h) <= 24:
             return
-        xs, zs = zip(*self.points)
-        x0, z0 = min(xs), min(zs)
-        dx, dz = max(xs)-x0, max(zs)-z0
-        scale = min((w-24)/dx if dx else math.inf, (h-24)/dz if dz else math.inf)
-        if not math.isfinite(scale):
-            c.create_oval(w/2-2, h/2-2, w/2+2, h/2+2, fill="#087e83")
-            return
-        coords = []
-        for x, z in self.points:
-            coords.extend(((w-dx*scale)/2+(x-x0)*scale, (h+dz*scale)/2-(z-z0)*scale))
-        c.create_line(coords, fill="#087e83", width=2)
+        bitmap = render_profile(self.points, w, h, c.winfo_fpixels("1i") / 96)
+        self.preview = ImageTk.PhotoImage(bitmap, master=c)
+        c.create_image(0, 0, image=self.preview, anchor="nw")
 
     def export(self):
         if self.active is None:
@@ -153,6 +207,7 @@ class Viewer:
 
 
 if __name__ == "__main__":
+    enable_native_dpi()
     root = TkinterDnD.Tk()
     Viewer(root)
     root.mainloop()

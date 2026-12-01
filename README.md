@@ -34,6 +34,11 @@ Open source, free to use, modify and redistribute (MIT license).
 
 ## Quick start (Windows)
 
+**Try it without a measurement file:** Drop both synthetic profiles from
+[`examples/`](examples/) into the viewer: [wave](examples/test-welle.x3p) and
+[triangle](examples/test-dreieck.x3p). Switch between the previews, then
+export the selected profile. Each spans 20 mm and contains 401 points.
+
 1. Double-click `start.bat`. It checks for usable Python 3.10+ with Tcl/Tk. If missing, press **J** (yes) to install Python 3.13 for your Windows account via WinGet, or **N** to exit without installing. Without WinGet, install Python from python.org and restart.
 2. The launcher installs missing GUI dependencies (`ezdxf`, `tkinterdnd2`, `Pillow`) in a project-local virtual environment. Internet is only needed for installation.
 3. Drop X3P files onto the window or use **Dateien hinzufügen**. Select a file to preview the actual centered, detrended DXF polyline in mm.
